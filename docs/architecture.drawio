@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2023-10-26T00:00:00.000Z" agent="5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36" etag="dfs-arch-v5" version="21.7.5" type="device">
+  <diagram id="dfs-architecture-diagram" name="DFS Architecture">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- LEFT SIDE: External Entities (Separated) -->
+        
+        <!-- External Consumers (Top Left) -->
+        <mxCell id="consumers" value="External Consumers&#xa;(Test Automation)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+           <mxGeometry x="40" y="240" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Engine APIs (Bottom Left) -->
+        <mxCell id="engine_api" value="Engine APIs&#xa;(Core Banking)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+           <mxGeometry x="40" y="440" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- RIGHT SIDE: GCP Infrastructure -->
+        <mxCell id="gcp_infra" value="GCP Infrastructure" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;startSize=30;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="600" height="680" as="geometry" />
+        </mxCell>
+
+        <!-- Infrastructure: Pub/Sub -->
+        <mxCell id="pubsub" value="Google Cloud Pub/Sub" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="gcp_infra">
+          <mxGeometry x="220" y="40" width="160" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- GKE Cluster Container -->
+        <mxCell id="gke_container" value="Google Kubernetes Engine (GKE)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;startSize=30;rounded=1;dashed=1;" vertex="1" parent="gcp_infra">
+          <mxGeometry x="40" y="180" width="520" height="240" as="geometry" />
+        </mxCell>
+
+        <!-- Service: Threshold Monitor -->
+        <mxCell id="tm" value="Threshold Monitor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="gke_container">
+          <mxGeometry x="30" y="90" width="130" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Service: Account Provisioning -->
+        <mxCell id="ap" value="Account Provisioning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="gke_container">
+          <mxGeometry x="195" y="90" width="130" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Service: Card Provisioning -->
+        <mxCell id="cp" value="Card Provisioning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="gke_container">
+          <mxGeometry x="360" y="90" width="130" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Infrastructure: Database -->
+        <mxCell id="db" value="PostgreSQL&#xa;(Cloud SQL)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="gcp_infra">
+          <mxGeometry x="250" y="560" width="100" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- EDGES -->
+
+        <!-- TM to PubSub -->
+        <mxCell id="e1" value="Events" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="tm" target="pubsub">
+          <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                  <mxPoint x="95" y="90" />
+                  <mxPoint x="250" y="90" />
+              </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- PubSub to AP -->
+        <mxCell id="e2" value="Sub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="pubsub" target="ap">
+          <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                  <mxPoint x="280" y="160" />
+                  <mxPoint x="260" y="160" />
+              </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- PubSub to CP -->
+        <mxCell id="e3" value="Sub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="pubsub" target="cp">
+          <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                  <mxPoint x="320" y="160" />
+                  <mxPoint x="425" y="160" />
+              </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DB Write -->
+        <mxCell id="e_db1" value="Write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="tm" target="db">
+           <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                  <mxPoint x="95" y="600" />
+              </Array>
+           </mxGeometry>
+        </mxCell>
+        <mxCell id="e_db2" value="Write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="ap" target="db">
+           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_db3" value="Write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="gcp_infra" source="cp" target="db">
+           <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                  <mxPoint x="425" y="600" />
+              </Array>
+           </mxGeometry>
+        </mxCell>
+
+        <!-- CROSS-BOUNDARY EDGES (Clear Separation) -->
+
+        <!-- Consumers to Services (Serving) - Top Entrances -->
+        <mxCell id="e_serve1" value="REST (Consume)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="consumers" target="ap">
+          <mxGeometry relative="1" as="geometry">
+             <Array as="points">
+                 <mxPoint x="200" y="270" />
+                 <mxPoint x="350" y="270" />
+                 <mxPoint x="350" y="220" />
+                 <mxPoint x="508" y="220" />
+             </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_serve2" value="REST (Consume)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="consumers" target="cp">
+           <mxGeometry relative="1" as="geometry">
+               <Array as="points">
+                   <mxPoint x="120" y="220" />
+                   <mxPoint x="740" y="220" />
+               </Array>
+           </mxGeometry>
+        </mxCell>
+
+        <!-- Provisioning to Engine API (Call External) - Bottom Exits -->
+        <mxCell id="e_eng1" value="Create Account" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="ap" target="engine_api">
+           <mxGeometry relative="1" as="geometry">
+               <Array as="points">
+                   <mxPoint x="540" y="380" />
+                   <mxPoint x="320" y="380" />
+                   <mxPoint x="320" y="455" />
+               </Array>
+           </mxGeometry>
+        </mxCell>
+
+         <mxCell id="e_eng2" value="Create Card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="cp" target="engine_api">
+            <mxGeometry relative="1" as="geometry">
+                <Array as="points">
+                    <mxPoint x="708" y="400" />
+                    <mxPoint x="340" y="400" />
+                    <mxPoint x="340" y="485" />
+                </Array>
+            </mxGeometry>
+         </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

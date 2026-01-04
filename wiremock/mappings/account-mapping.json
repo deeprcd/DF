@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/random-account"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{ \"firstName\": \"First{{randomValue type='ALPHANUMERIC' length=5}}\", \"lastName\": \"Last{{randomValue type='ALPHANUMERIC' length=5}}\", \"email\": \"user{{randomValue type='ALPHANUMERIC' length=8}}@example.com\", \"checkingAccountNumber\": \"CHQ-{{randomValue type='NUMERIC' length=6}}\", \"savingsAccountNumber\": \"SAV-{{randomValue type='NUMERIC' length=6}}\", \"profileType\": \"CHQ_SAV_CIF\" }",
+    "transformers": ["response-template"]
+  }
+}

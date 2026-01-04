@@ -1,0 +1,75 @@
+version: '3.8'
+services:
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud beta emulators pubsub start --project=dfs-project --host-port=0.0.0.0:8085
+    ports:
+      - "8085:8085"
+
+  postgres:
+    image: postgres:15
+    container_name: df-postgres-1
+    environment:
+      POSTGRES_DB: dfs
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: postgres -c 'max_connections=200'
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  threshold-monitor:
+    build:
+      context: ./threshold-monitor
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dfs?currentSchema=dev
+      SPRING_CLOUD_GCP_PUBSUB_EMULATOR_HOST: pubsub:8085
+      SPRING_CLOUD_GCP_PROJECT_ID: dfs-project
+    ports:
+      - "8091:8080"
+    depends_on:
+      - postgres
+      - pubsub
+
+  wiremock:
+    image: wiremock/wiremock:2.35.0
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+    command: --global-response-templating
+
+  account-provisioning:
+    build:
+      context: ./account-provisioning
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dfs?currentSchema=dev
+      SPRING_CLOUD_GCP_PUBSUB_EMULATOR_HOST: pubsub:8085
+      SPRING_CLOUD_GCP_PROJECT_ID: dfs-project
+      DATA_GENERATOR_URL: http://wiremock:8080
+    ports:
+      - "8092:8082"
+    depends_on:
+      - postgres
+      - pubsub
+      - wiremock
+
+  card-provisioning:
+    build:
+      context: ./card-provisioning
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dfs?currentSchema=dev
+      SPRING_CLOUD_GCP_PUBSUB_EMULATOR_HOST: pubsub:8085
+      SPRING_CLOUD_GCP_PROJECT_ID: dfs-project
+      DATA_GENERATOR_URL: http://wiremock:8080
+    ports:
+      - "8093:8083"
+    depends_on:
+      - postgres
+      - pubsub
+      - wiremock
+
+volumes:
+  postgres_data:

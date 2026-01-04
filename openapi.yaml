@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Data Fulfillment Service Consumption API
+  description: API for consuming pre-provisioned banking data (Accounts and Credit Cards). Use these endpoints to "lock" and retrieve a fresh record for testing.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8082
+    description: Account Provisioning Service
+  - url: http://localhost:8083
+    description: Card Provisioning Service
+
+paths:
+  /api/v1/chq-sav:
+    post:
+      summary: Consume a Checking/Savings Account Record
+      description: Retrieves a 'NEW' Checking/Savings record, transitions its state to 'IN_USE', and returns the details. If no records are available, returns 404.
+      operationId: consumeChqSav
+      tags:
+        - Consumption
+      responses:
+        '200':
+          description: Successful retrieval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChqSavCif'
+        '404':
+          description: No available records found (Inventory empty)
+
+  /api/v1/cc:
+    post:
+      summary: Consume a Credit Card Record
+      description: Retrieves a 'NEW' Credit Card record (with linked Accounts), transitions its state to 'IN_USE', and returns the details. If no records are available, returns 404.
+      operationId: consumeCc
+      tags:
+        - Consumption
+      responses:
+        '200':
+          description: Successful retrieval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CcCif'
+        '404':
+          description: No available records found (Inventory empty)
+
+components:
+  schemas:
+    DataState:
+      type: string
+      enum:
+        - NEW
+        - IN_USE
+        - USED
+      description: Lifecycle state of the data record.
+
+    ChqSavCif:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        checkingAccountNumber:
+          type: string
+        savingsAccountNumber:
+          type: string
+        profileType:
+          type: string
+        dataState:
+          $ref: '#/components/schemas/DataState'
+
+    CcCif:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        checkingAccountNumber:
+          type: string
+        savingsAccountNumber:
+          type: string
+        creditCardNumber:
+          type: string
+          description: 16-digit credit card number
+        profileType:
+          type: string
+        dataState:
+          $ref: '#/components/schemas/DataState'
