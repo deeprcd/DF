@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wiremock-mappings
+data:
+  account-mapping.json: |
+    {
+      "request": {
+        "method": "GET",
+        "url": "/random-account"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{ \"firstName\": \"First{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"lastName\": \"Last{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"email\": \"user{{ "{{" }}randomValue type='ALPHANUMERIC' length=8{{ "}}" }}@example.com\", \"checkingAccountNumber\": \"CHQ-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"savingsAccountNumber\": \"SAV-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"profileType\": \"CHQ_SAV_CIF\" }",
+        "transformers": ["response-template"]
+      }
+    }
+  card-1.json: |
+    {
+        "scenarioName": "Flaky Card",
+        "requiredScenarioState": "Started",
+        "newScenarioState": "State_2",
+        "request": {
+            "method": "GET",
+            "url": "/random-card"
+        },
+        "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{ \"firstName\": \"First{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"lastName\": \"Last{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"email\": \"user{{ "{{" }}randomValue type='ALPHANUMERIC' length=8{{ "}}" }}@example.com\", \"checkingAccountNumber\": \"CHQ-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"savingsAccountNumber\": \"SAV-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"creditCardNumber\": \"{{ "{{" }}randomValue type='NUMERIC' length=16{{ "}}" }}\", \"profileType\": \"CC_CIF\" }",
+            "transformers": ["response-template"]
+        }
+    }
+  card-2.json: |
+    {
+        "scenarioName": "Flaky Card",
+        "requiredScenarioState": "State_2",
+        "newScenarioState": "State_3",
+        "request": {
+            "method": "GET",
+            "url": "/random-card"
+        },
+        "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{ \"firstName\": \"First{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"lastName\": \"Last{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"email\": \"user{{ "{{" }}randomValue type='ALPHANUMERIC' length=8{{ "}}" }}@example.com\", \"checkingAccountNumber\": \"CHQ-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"savingsAccountNumber\": \"SAV-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"creditCardNumber\": \"{{ "{{" }}randomValue type='NUMERIC' length=16{{ "}}" }}\", \"profileType\": \"CC_CIF\" }",
+            "transformers": ["response-template"]
+        }
+    }
+  card-3.json: |
+    {
+        "scenarioName": "Flaky Card",
+        "requiredScenarioState": "State_3",
+        "newScenarioState": "State_4",
+        "request": {
+            "method": "GET",
+            "url": "/random-card"
+        },
+        "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{ \"firstName\": \"First{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"lastName\": \"Last{{ "{{" }}randomValue type='ALPHANUMERIC' length=5{{ "}}" }}\", \"email\": \"user{{ "{{" }}randomValue type='ALPHANUMERIC' length=8{{ "}}" }}@example.com\", \"checkingAccountNumber\": \"CHQ-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"savingsAccountNumber\": \"SAV-{{ "{{" }}randomValue type='NUMERIC' length=6{{ "}}" }}\", \"creditCardNumber\": \"{{ "{{" }}randomValue type='NUMERIC' length=16{{ "}}" }}\", \"profileType\": \"CC_CIF\" }",
+            "transformers": ["response-template"]
+        }
+    }
+  card-4-fail.json: |
+    {
+        "scenarioName": "Flaky Card",
+        "requiredScenarioState": "State_4",
+        "newScenarioState": "Started",
+        "request": {
+            "method": "GET",
+            "url": "/random-card"
+        },
+        "response": {
+            "status": 500,
+            "headers": { "Content-Type": "application/json" },
+            "body": "{ \"error\": \"Intermittent Failure\" }"
+        }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wiremock
+spec:
+  ports:
+    - port: {{ .Values.wiremock.port }}
+      targetPort: 8080
+  selector:
+    app: wiremock
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wiremock
+spec:
+  selector:
+    matchLabels:
+      app: wiremock
+  template:
+    metadata:
+      labels:
+        app: wiremock
+    spec:
+      containers:
+        - name: wiremock
+          image: {{ .Values.wiremock.image }}
+          args: ["--global-response-templating"]
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: mappings
+              mountPath: /home/wiremock/mappings
+      volumes:
+        - name: mappings
+          configMap:
+            name: wiremock-mappings

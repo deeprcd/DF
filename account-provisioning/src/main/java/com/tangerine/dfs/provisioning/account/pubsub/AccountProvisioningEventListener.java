@@ -29,7 +29,7 @@ public class AccountProvisioningEventListener {
             if ("CHQ_SAV_CIF".equals(event.category())) {
                 int amountToCreate = Math.max(1, event.deficit());
                 log.info("Processing CHQ_SAV_CIF provisioning request: {}, creating {} records", event, amountToCreate);
-                accountGeneratorService.generateChqSavCif(amountToCreate);
+                accountGeneratorService.generateBatch(amountToCreate);
             } else {
                 log.debug("Ignored event for category: {}", event.category());
             }

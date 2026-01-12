@@ -28,7 +28,7 @@ public class AccountRecycleListener {
             DataRecycleEvent event = objectMapper.readValue(payload, DataRecycleEvent.class);
             if ("CHQ_SAV_CIF".equals(event.category())) {
                 log.info("Recycling CHQ_SAV_CIF record ID: {}", event.id());
-                accountGeneratorService.recycleAccount(event.id());
+                accountGeneratorService.recycleRecord(event.id());
             } else {
                 log.debug("Ignored recycle event for category: {}", event.category());
             }

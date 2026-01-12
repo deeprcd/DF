@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init-script
+data:
+  init-db.sh: |
+    #!/bin/sh
+    echo "Waiting for Postgres..."
+    until pg_isready -h $POSTGRES_HOST -p $POSTGRES_PORT -U $POSTGRES_USER; do sleep 2; done;
+    echo "Postgres is up."
+    
+    # Create DB if not exists
+    PGPASSWORD=$POSTGRES_PASSWORD psql -h $POSTGRES_HOST -U $POSTGRES_USER -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$POSTGRES_DB'" | grep -q 1 || \
+    PGPASSWORD=$POSTGRES_PASSWORD psql -h $POSTGRES_HOST -U $POSTGRES_USER -d postgres -c "CREATE DATABASE $POSTGRES_DB"
+    
+    # Run Schema
+    PGPASSWORD=$POSTGRES_PASSWORD psql -h $POSTGRES_HOST -U $POSTGRES_USER -d $POSTGRES_DB -f /scripts/schema.sql
+  schema.sql: |
+    CREATE SCHEMA IF NOT EXISTS dev;
+    
+    CREATE TABLE IF NOT EXISTS dev.chq_sav_cif (
+        id BIGSERIAL PRIMARY KEY,
+        first_name VARCHAR(255),
+        last_name VARCHAR(255),
+        email VARCHAR(255),
+        checking_account_number VARCHAR(255),
+        savings_account_number VARCHAR(255),
+        profile_type VARCHAR(50),
+        data_state VARCHAR(20) DEFAULT 'NEW',
+        updated_date_time TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS dev.cc_cif (
+        id BIGSERIAL PRIMARY KEY,
+        first_name VARCHAR(100),
+        last_name VARCHAR(100),
+        email VARCHAR(100),
+        checking_account_number VARCHAR(20),
+        savings_account_number VARCHAR(20),
+        credit_card_number VARCHAR(20),
+        profile_type VARCHAR(50),
+        data_state VARCHAR(20) DEFAULT 'NEW',
+        updated_date_time TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS dev.inventory_thresholds (
+        id BIGSERIAL PRIMARY KEY,
+        category VARCHAR(255),
+        threshold_count INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS dev.api_audit_logs (
+        id BIGSERIAL PRIMARY KEY,
+        trace_id VARCHAR(255),
+        service_name VARCHAR(255),
+        target_url VARCHAR(1024),
+        method VARCHAR(10),
+        status_code INTEGER,
+        duration_ms BIGINT,
+        error_body TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- Seed initial thresholds for DEV (Upsert logic if possible, or ignore if exists)
+    INSERT INTO dev.inventory_thresholds (category, threshold_count) 
+    SELECT 'CHQ_SAV_CIF', 50 WHERE NOT EXISTS (SELECT 1 FROM dev.inventory_thresholds WHERE category='CHQ_SAV_CIF');
+    
+    INSERT INTO dev.inventory_thresholds (category, threshold_count) 
+    SELECT 'CC_CIF', 50 WHERE NOT EXISTS (SELECT 1 FROM dev.inventory_thresholds WHERE category='CC_CIF');
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      containers:
+        - name: db-init
+          image: postgres:15-alpine
+          command: ["/bin/sh", "/scripts/init-db.sh"]
+          env:
+            - name: POSTGRES_HOST
+              value: {{ .Values.global.postgres.host }}
+            - name: POSTGRES_PORT
+              value: "{{ .Values.global.postgres.port }}"
+            - name: POSTGRES_DB
+              value: {{ .Values.global.postgres.dbName }}
+            - name: POSTGRES_USER
+              value: {{ .Values.global.postgres.user }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.global.postgres.password }}
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: db-init-script
+      restartPolicy: OnFailure

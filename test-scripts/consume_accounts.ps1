@@ -1,11 +1,12 @@
-$url = "http://localhost:8092/api/v1/chq-sav"
+$url = "http://localhost:8082/api/records/chq-sav"
 $count = 20
 Write-Host "Consuming $count records..."
-for ($i=1; $i -le $count; $i++) {
+for ($i = 1; $i -le $count; $i++) {
     try {
-        $response = Invoke-RestMethod -Method Post -Uri $url -ErrorAction Stop
+        $response = Invoke-RestMethod -Method Get -Uri $url -ErrorAction Stop
         Write-Host "Consumed record $i : $($response.id)"
-    } catch {
+    }
+    catch {
         Write-Error "Failed to consume record $i : $_"
     }
 }

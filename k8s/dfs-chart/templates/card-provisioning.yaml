@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: card-provisioning
+spec:
+  type: {{ .Values.cardProvisioning.serviceType }}
+  ports:
+    - port: {{ .Values.cardProvisioning.port }}
+      targetPort: 8083
+      nodePort: {{ .Values.cardProvisioning.nodePort }}
+  selector:
+    app: card-provisioning
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: card-provisioning
+spec:
+  replicas: {{ .Values.cardProvisioning.hpa.minReplicas }}
+  selector:
+    matchLabels:
+      app: card-provisioning
+  template:
+    metadata:
+      labels:
+        app: card-provisioning
+    spec:
+      containers:
+        - name: card-provisioning
+          image: {{ .Values.cardProvisioning.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://{{ .Values.global.postgres.host }}:{{ .Values.global.postgres.port }}/{{ .Values.global.postgres.dbName }}?currentSchema={{ .Values.global.postgres.schema }}
+            - name: SPRING_CLOUD_GCP_PUBSUB_EMULATOR_HOST
+              value: {{ .Values.global.pubsub.host }}:{{ .Values.global.pubsub.port }}
+            - name: SPRING_CLOUD_GCP_PROJECT_ID
+              value: {{ .Values.global.projectId }}
+            - name: DATA_GENERATOR_URL
+              value: http://{{ .Values.global.wiremock.host }}:{{ .Values.global.wiremock.port }}
+          ports:
+            - containerPort: 8083
+          resources:
+            requests:
+              cpu: {{ .Values.cardProvisioning.resources.requests.cpu }}
+            limits:
+              cpu: {{ .Values.cardProvisioning.resources.limits.cpu }}
+---
+{{- if .Values.cardProvisioning.hpa.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: card-provisioning-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: card-provisioning
+  minReplicas: {{ .Values.cardProvisioning.hpa.minReplicas }}
+  maxReplicas: {{ .Values.cardProvisioning.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.cardProvisioning.hpa.targetCPUUtilizationPercentage }}
+{{- end }}

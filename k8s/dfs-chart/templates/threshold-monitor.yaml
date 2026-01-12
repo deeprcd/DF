@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: threshold-monitor
+spec:
+  type: {{ .Values.thresholdMonitor.serviceType }}
+  ports:
+    - port: {{ .Values.thresholdMonitor.port }}
+      targetPort: 8080
+      nodePort: {{ .Values.thresholdMonitor.nodePort }}
+  selector:
+    app: threshold-monitor
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: threshold-monitor
+spec:
+  replicas: {{ .Values.thresholdMonitor.replicas }}
+  selector:
+    matchLabels:
+      app: threshold-monitor
+  template:
+    metadata:
+      labels:
+        app: threshold-monitor
+    spec:
+      containers:
+        - name: threshold-monitor
+          image: {{ .Values.thresholdMonitor.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://{{ .Values.global.postgres.host }}:{{ .Values.global.postgres.port }}/{{ .Values.global.postgres.dbName }}?currentSchema={{ .Values.global.postgres.schema }}
+            - name: SPRING_CLOUD_GCP_PUBSUB_EMULATOR_HOST
+              value: {{ .Values.global.pubsub.host }}:{{ .Values.global.pubsub.port }}
+            - name: SPRING_CLOUD_GCP_PROJECT_ID
+              value: {{ .Values.global.projectId }}
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: {{ .Values.thresholdMonitor.resources.requests.cpu }}
+            limits:
+              cpu: {{ .Values.thresholdMonitor.resources.limits.cpu }}

@@ -29,7 +29,7 @@ public class CardProvisioningEventListener {
             if ("CC_CIF".equals(event.category())) {
                 log.info("Processing CC_CIF provisioning request: {}", event);
                 int countToGenerate = event.deficit() > 0 ? event.deficit() : 1;
-                cardGeneratorService.generateCcCif(countToGenerate);
+                cardGeneratorService.generateBatch(countToGenerate);
             } else {
                 log.debug("Ignored event for category: {}", event.category());
             }

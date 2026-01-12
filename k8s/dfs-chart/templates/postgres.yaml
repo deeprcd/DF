@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+data:
+  init.sql: |
+    -- Create Schemas
+    CREATE SCHEMA IF NOT EXISTS {{ .Values.global.postgres.schema }};
+    CREATE SCHEMA IF NOT EXISTS non_prod;
+    CREATE SCHEMA IF NOT EXISTS prod;
+
+    -- --- DEV Schema ---
+
+    CREATE TABLE IF NOT EXISTS {{ .Values.global.postgres.schema }}.chq_sav_cif (
+        id BIGSERIAL PRIMARY KEY,
+        first_name VARCHAR(255),
+        last_name VARCHAR(255),
+        email VARCHAR(255),
+        checking_account_number VARCHAR(255),
+        savings_account_number VARCHAR(255),
+        profile_type VARCHAR(50),
+        data_state VARCHAR(20) DEFAULT 'NEW',
+        updated_date_time TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS {{ .Values.global.postgres.schema }}.cc_cif (
+        id BIGSERIAL PRIMARY KEY,
+        first_name VARCHAR(100),
+        last_name VARCHAR(100),
+        email VARCHAR(100),
+        checking_account_number VARCHAR(20),
+        savings_account_number VARCHAR(20),
+        credit_card_number VARCHAR(20),
+        profile_type VARCHAR(50),
+        data_state VARCHAR(20) DEFAULT 'NEW',
+        updated_date_time TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS {{ .Values.global.postgres.schema }}.inventory_thresholds (
+        id BIGSERIAL PRIMARY KEY,
+        category VARCHAR(255),
+        threshold_count INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS {{ .Values.global.postgres.schema }}.api_audit_logs (
+        id BIGSERIAL PRIMARY KEY,
+        trace_id VARCHAR(255),
+        service_name VARCHAR(255),
+        target_url VARCHAR(1024),
+        method VARCHAR(10),
+        status_code INTEGER,
+        duration_ms BIGINT,
+        error_body TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- Seed initial thresholds for DEV
+    INSERT INTO {{ .Values.global.postgres.schema }}.inventory_thresholds (category, threshold_count) VALUES ('CHQ_SAV_CIF', 50);
+    INSERT INTO {{ .Values.global.postgres.schema }}.inventory_thresholds (category, threshold_count) VALUES ('CC_CIF', 50);
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.postgres.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  ports:
+    - port: {{ .Values.global.postgres.port }}
+  selector:
+    app: postgres
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          args: ["-c", "max_connections=300"]
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.global.postgres.dbName }}
+            - name: POSTGRES_USER
+              value: {{ .Values.global.postgres.user }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.global.postgres.password }}
+          ports:
+            - containerPort: {{ .Values.global.postgres.port }}
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+        - name: init-script
+          configMap:
+            name: postgres-init-script

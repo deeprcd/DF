@@ -51,8 +51,11 @@ class InventoryServiceTest {
 
                 // Assert
                 // Expect event for CHQ_SAV_CIF
-                verify(eventProducer).publishLowInventoryEvent(argThat(event -> event.category().equals(category)
-                                && event.currentCount() == currentCount && event.threshold() == threshold));
+                // Expect event for CHQ_SAV_CIF - 4 batches of 10 (Deficit 40 / 10 = 4)
+                verify(eventProducer, times(4))
+                                .publishLowInventoryEvent(argThat(event -> event.category().equals(category)
+                                                && event.currentCount() == currentCount
+                                                && event.threshold() == threshold));
         }
 
         @Test

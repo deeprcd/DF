@@ -36,6 +36,18 @@ CREATE TABLE IF NOT EXISTS dev.inventory_thresholds (
     threshold_count INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS dev.api_audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    trace_id VARCHAR(255),
+    service_name VARCHAR(255),
+    target_url VARCHAR(255),
+    method VARCHAR(10),
+    status_code INTEGER,
+    duration_ms BIGINT,
+    error_body TEXT,
+    created_at TIMESTAMP
+);
+
 -- --- NON_PROD Schema ---
 
 CREATE TABLE IF NOT EXISTS non_prod.chq_sav_cif (

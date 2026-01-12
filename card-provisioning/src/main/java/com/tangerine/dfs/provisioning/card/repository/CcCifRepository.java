@@ -9,6 +9,8 @@ import java.util.Optional;
 
 @Repository
 public interface CcCifRepository extends JpaRepository<CcCif, Long> {
+    java.util.Optional<CcCif> findFirstByDataState(com.tangerine.dfs.provisioning.card.domain.DataState dataState);
+
     @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM cc_cif WHERE data_state = 'NEW' LIMIT 1 FOR UPDATE SKIP LOCKED", nativeQuery = true)
-    Optional<CcCif> findAndLockNextAvailable();
+    java.util.Optional<CcCif> findAndLockNextAvailable();
 }

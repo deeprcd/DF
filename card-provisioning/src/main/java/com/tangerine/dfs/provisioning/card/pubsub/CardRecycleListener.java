@@ -27,8 +27,8 @@ public class CardRecycleListener {
         try {
             DataRecycleEvent event = objectMapper.readValue(payload, DataRecycleEvent.class);
             if ("CC_CIF".equals(event.category())) {
-                log.info("Recycling CC_CIF record ID: {}", event.id());
-                cardGeneratorService.recycleCard(event.id());
+                log.info("Deleting stale CC_CIF record ID: {}", event.id());
+                cardGeneratorService.recycleRecord(event.id());
             } else {
                 log.debug("Ignored recycle event for category: {}", event.category());
             }

@@ -29,17 +29,15 @@ class CardGeneratorServiceTest {
     private RestTemplate restTemplate;
 
     @InjectMocks
-    private CardGeneratorService cardGeneratorService;
+    private CardGeneratorService service;
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(cardGeneratorService, "generatorUrl", "http://mock-generator");
-        ReflectionTestUtils.setField(cardGeneratorService, "concurrency", 2);
-        cardGeneratorService.init();
+        ReflectionTestUtils.setField(service, "generatorUrl", "http://mock-generator");
     }
 
     @Test
-    void testGenerateCcCif() {
+    void generateBatch_ShouldCallGenerateSingleMultipleTimes() {
         // Arrange
         int count = 3;
         CcCif mockCif = new CcCif();
@@ -48,7 +46,7 @@ class CardGeneratorServiceTest {
         when(restTemplate.getForObject(anyString(), eq(CcCif.class))).thenReturn(mockCif);
 
         // Act
-        cardGeneratorService.generateCcCif(count);
+        service.generateBatch(count);
 
         // Assert
         verify(restTemplate, times(count)).getForObject(anyString(), eq(CcCif.class));
@@ -56,19 +54,28 @@ class CardGeneratorServiceTest {
     }
 
     @Test
-    void testRecycleCard_Found() {
+    void recycleRecord_ShouldDeleteRecord_WhenRecordExists() {
         // Arrange
-        Long id = 1L;
-        CcCif mockCif = new CcCif();
-        mockCif.setId(id);
-        mockCif.setDataState(DataState.IN_USE);
-
-        when(cifRepository.findById(id)).thenReturn(Optional.of(mockCif));
+        Long id = 123L;
+        when(cifRepository.existsById(id)).thenReturn(true);
 
         // Act
-        cardGeneratorService.recycleCard(id);
+        service.recycleRecord(id);
 
         // Assert
-        verify(cifRepository, times(1)).save(argThat(cif -> cif.getDataState() == DataState.NEW));
+        verify(cifRepository, times(1)).deleteById(id);
+    }
+
+    @Test
+    void recycleRecord_ShouldLogWarning_WhenRecordDoesNotExist() {
+        // Arrange
+        Long id = 456L;
+        when(cifRepository.existsById(id)).thenReturn(false);
+
+        // Act
+        service.recycleRecord(id);
+
+        // Assert
+        verify(cifRepository, never()).deleteById(anyLong());
     }
 }

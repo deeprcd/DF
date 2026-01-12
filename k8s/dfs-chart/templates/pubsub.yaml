@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pubsub
+spec:
+  ports:
+    - port: {{ .Values.pubsub.port }}
+      targetPort: {{ .Values.pubsub.port }}
+  selector:
+    app: pubsub
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pubsub
+spec:
+  selector:
+    matchLabels:
+      app: pubsub
+  template:
+    metadata:
+      labels:
+        app: pubsub
+    spec:
+      containers:
+        - name: pubsub
+          image: {{ .Values.pubsub.image }}
+          command: ["gcloud", "beta", "emulators", "pubsub", "start", "--project={{ .Values.global.projectId }}", "--host-port=0.0.0.0:{{ .Values.pubsub.port }}"]
+          ports:
+            - containerPort: {{ .Values.pubsub.port }}

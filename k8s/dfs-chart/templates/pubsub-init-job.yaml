@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pubsub-init
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      containers:
+        - name: pubsub-init
+          image: curlimages/curl
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Waiting for Pub/Sub..."
+              until curl -s http://{{ .Values.global.pubsub.host }}:{{ .Values.global.pubsub.port }}; do sleep 2; done;
+              echo "Pub/Sub is up."
+
+              PUBSUB_HOST="{{ .Values.global.pubsub.host }}:{{ .Values.global.pubsub.port }}"
+              PROJECT_ID="{{ .Values.global.projectId }}"
+
+              {{- range .Values.pubsubConfig.topics }}
+              echo "Creating topic: {{ . }}"
+              curl -X PUT "http://$PUBSUB_HOST/v1/projects/$PROJECT_ID/topics/{{ . }}"
+              {{- end }}
+
+              {{- range .Values.pubsubConfig.subscriptions }}
+              echo "Creating subscription: {{ .name }} on topic {{ .topic }}"
+              curl -X PUT "http://$PUBSUB_HOST/v1/projects/$PROJECT_ID/subscriptions/{{ .name }}" \
+                -H "Content-Type: application/json" \
+                -d '{"topic": "projects/'$PROJECT_ID'/topics/{{ .topic }}"}'
+              {{- end }}
+      restartPolicy: OnFailure

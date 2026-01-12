@@ -1,19 +1,20 @@
 
 # 1. Consume an Account
 Write-Host "Consuming an account..."
-$accountResponse = Invoke-RestMethod -Method Post -Uri "http://localhost:8092/api/v1/chq-sav"
+$accountResponse = Invoke-RestMethod -Method Get -Uri "http://localhost:8082/api/records/chq-sav"
 $accountId = $accountResponse.id
 Write-Host "Consumed Account ID: $accountId"
 Write-Host "Current State: $($accountResponse.dataState)"
 
 # 2. Consume a Card
 Write-Host "Consuming a card..."
-$cardResponse = Invoke-RestMethod -Method Post -Uri "http://localhost:8093/api/v1/cc"
+$cardResponse = Invoke-RestMethod -Method Get -Uri "http://localhost:8083/api/records/cc"
 $cardId = $cardResponse.id
 Write-Host "Consumed Card ID: $cardId"
 Write-Host "Current State: $($cardResponse.dataState)"
 
 # 3. Simulate Aging (Update DB)
+# Note: Using docker exec for Docker Compose
 Write-Host "Simulating aging (setting updated_date_time to 15 mins ago)..."
 docker exec df-postgres-1 psql -U postgres -d dfs -c "UPDATE dev.chq_sav_cif SET updated_date_time = NOW() - INTERVAL '15 minutes' WHERE id = $accountId;"
 docker exec df-postgres-1 psql -U postgres -d dfs -c "UPDATE dev.cc_cif SET updated_date_time = NOW() - INTERVAL '15 minutes' WHERE id = $cardId;"
@@ -33,9 +34,9 @@ $cardCheck = docker exec df-postgres-1 psql -U postgres -d dfs -t -c "SELECT dat
 $cardState = $cardCheck.Trim()
 Write-Host "Card State: $cardState"
 
-if ($accountState -eq "NEW" -and $cardState -eq "NEW") {
-    Write-Host "SUCCESS: Both records recycled to NEW state." -ForegroundColor Green
+if ($accountState -eq "NEW" -and $cardState -eq "") {
+    Write-Host "SUCCESS: Account recycled to NEW and Card deleted." -ForegroundColor Green
 }
 else {
-    Write-Host "FAILURE: Records were not recycled." -ForegroundColor Red
+    Write-Host "FAILURE: AccountState='$accountState', CardState='$cardState'" -ForegroundColor Red
 }
